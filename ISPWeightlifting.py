@@ -60,12 +60,12 @@ def main():
     clf = TabNetRegressor(
     n_d=32,
     n_a=32,
-    n_steps=6,
+    n_steps=5,
     gamma=1.3,
-    lambda_sparse=1e-6,
+    lambda_sparse=1e-6,   # tiny regularization (not zero, not big)
     mask_type="entmax",
     optimizer_fn=torch.optim.Adam,
-    optimizer_params=dict(lr=0.005),
+    optimizer_params=dict(lr=0.006),  # slightly lower than 0.01
     scheduler_fn=ReduceLROnPlateau,
     scheduler_params={
         "mode": "min",
@@ -84,7 +84,7 @@ def main():
     virtual_batch_size=128,
     num_workers=0,
     drop_last=False
-    )
+)
     preds = clf.predict(X_test)
 
     ##evaluate the model using root mean absolute error
