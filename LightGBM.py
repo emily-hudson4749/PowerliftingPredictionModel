@@ -41,15 +41,15 @@ validation_data = lgb.Dataset(X_val, label=y_val, reference=train_data)
 
 
 ##set the parameters for the model 
-param = {'objective': 'regression', 'metric': 'rmse', "learning_rate": 0.07,## "num_trees": 100,
-    "num_leaves": 63, "feature_fraction": 0.9,  "force_col_wise": True, 
+param = {'objective': 'regression', 'metric': 'rmse', "learning_rate": 0.05,## "num_trees": 100,
+    "num_leaves": 127, "feature_fraction": 0.9,  "force_col_wise": True, ##"max_depth" : 7,
     "bagging_fraction": 0.8, "bagging_freq": 5, "max_bin": 255, "min_data_in_leaf": 100}
 
 ##train the model 
 num_round = 12000
 
 ##save the model 
-bst = lgb.train(param, train_data, num_round, valid_sets=validation_data, callbacks=[lgb.early_stopping(stopping_rounds=50)])
+bst = lgb.train(param, train_data, num_round, valid_sets=validation_data, callbacks=[lgb.early_stopping(stopping_rounds=100, min_delta=0.0001)])
 bst.save_model('model.txt', num_iteration=bst.best_iteration) 
 
 ypred = bst.predict(X_test, num_iteration=bst.best_iteration)
