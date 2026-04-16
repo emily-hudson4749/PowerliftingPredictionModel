@@ -1,11 +1,13 @@
 ##https://lightgbm.readthedocs.io/en/stable/Python-Intro.html
 ##https://lightgbm.readthedocs.io/en/stable/Parameters.html
 
+from itertools import product
+
 import lightgbm as lgb
 from matplotlib import pyplot as plt
 import numpy as np
 import pandas as pd
-from sklearn.metrics import root_mean_squared_error
+from sklearn.metrics import mean_squared_error, root_mean_squared_error
 from sklearn.model_selection import train_test_split
 
 df = pd.read_csv('openpowerlifting-2024-01-06-4c732975.csv')
@@ -40,13 +42,84 @@ validation_data = lgb.Dataset(X_val, label=y_val, reference=train_data)
 
 
 
+base_param = {
+    'objective': 'regression',
+    'metric': 'rmse',
+    'learning_rate': 0.03,
+    'num_leaves': 127,
+    'feature_fraction': 0.9,
+    'force_col_wise': True,
+    'bagging_fraction': 0.8,
+    'bagging_freq': 5,
+    'max_bin': 255,
+    'min_data_in_leaf': 100,
+    'lambda_l2': 1.0,
+    'reg_alpha': 0.1
+}
+
+num_round = 15000
+
+param_grid = {
+    'learning_rate': [0.02, 0.01],
+    'num_leaves': [159, 255],
+    'min_data_in_leaf': [50,100],
+    'lambda_l2': [ 2.0, 2.5],
+    'reg_alpha': [0.1]
+}
+
+best_rmse = float("inf")
+best_params = None
+best_model = None
+results = []
+
+keys = list(param_grid.keys())
+
+for values in product(*param_grid.values()):
+    trial_param = base_param.copy()
+    trial_param.update(dict(zip(keys, values)))
+
+    model = lgb.train(
+        trial_param,
+        train_data,
+        num_boost_round=num_round,
+        valid_sets=[validation_data],
+        callbacks=[lgb.early_stopping(100, min_delta=0.0001, verbose=False)]
+    )
+
+    y_pred = model.predict(X_val, num_iteration=model.best_iteration)
+    rmse = np.sqrt(mean_squared_error(y_val, y_pred))
+
+    results.append((trial_param.copy(), rmse, model.best_iteration))
+    print("Params:", trial_param)
+    print("Val RMSE:", rmse)
+    print("Best iteration:", model.best_iteration)
+    print("-" * 60)
+
+    if rmse < best_rmse:
+        best_rmse = rmse
+        best_params = trial_param.copy()
+        best_model = model
+
+print("Best params:", best_params)
+print("Best validation RMSE:", best_rmse)
+print("Best iteration:", best_model.best_iteration)
+
+
+y_pred_test = best_model.predict(X_test, num_iteration=best_model.best_iteration)
+test_rmse = np.sqrt(mean_squared_error(y_test, y_pred_test))
+
+print("FINAL TEST RMSE:", test_rmse)
+"""
+
+
 ##set the parameters for the model 
-param = {'objective': 'regression', 'metric': 'rmse', "learning_rate": 0.05,## "num_trees": 100,
-    "num_leaves": 127, "feature_fraction": 0.9,  "force_col_wise": True, ##"max_depth" : 7,
-    "bagging_fraction": 0.8, "bagging_freq": 5, "max_bin": 255, "min_data_in_leaf": 100}
+param = {'objective': 'regression', 'metric': 'rmse', "learning_rate": 0.03,
+    "num_leaves": 127, "feature_fraction": 0.9,  "force_col_wise": True, 
+    "bagging_fraction": 0.8, "bagging_freq": 5, "max_bin": 255, "min_data_in_leaf": 100, 'lambda_l2': 1.0, "reg_alpha": 0.1
+}
 
 ##train the model 
-num_round = 12000
+num_round = 15000
 
 ##save the model 
 bst = lgb.train(param, train_data, num_round, valid_sets=validation_data, callbacks=[lgb.early_stopping(stopping_rounds=100, min_delta=0.0001)])
@@ -65,3 +138,4 @@ plt.ylabel('Predicted Values')
 plt.title('Predicted vs Actual Values')
 plt.tight_layout()
 plt.show()
+"""
